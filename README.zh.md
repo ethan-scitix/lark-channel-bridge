@@ -1,5 +1,7 @@
 # lark-channel-bridge
 
+**本分支新增** · [连接远端常驻 Codex App Server，与 Desktop 共用会话，在飞书接管运行中的任务](./SHARED.md)。
+
 把飞书 / Lark 消息和本地 Claude Code 或 Codex CLI 打通的轻量 bot。用一条命令启动，扫码绑定 PersonalAgent 应用，然后在飞书里和本机编程助手对话，让它读图、处理文件、改代码。
 
 [English README](./README.md)

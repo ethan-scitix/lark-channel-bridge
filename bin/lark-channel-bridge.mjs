@@ -1,2 +1,3 @@
 #!/usr/bin/env node
-import '../dist/cli.js';
+if (process.argv[2] === 'shared') await import('../dist/shared.js');
+else await import('../dist/cli.js');
