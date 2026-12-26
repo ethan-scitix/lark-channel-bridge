@@ -5,7 +5,20 @@ export type Binding = { chat: string; thread: string; seen: string[] };
 type Message = {
   senderId: string; senderType?: string; chatId: string; chatType: string;
   messageId: string; content: string; rawContentType: string;
+  resources?: readonly unknown[]; mentions?: readonly unknown[]; mentionAll?: boolean;
 };
+
+// Copying a single command can produce a Feishu post with inline-code styling.
+// Restrict that intake to a complete command, never arbitrary rich-text prompts.
+function commandText(m: Message) {
+  const text = m.content.trim();
+  if (m.rawContentType === 'text') return text;
+  if (m.rawContentType !== 'post' || m.resources?.length || m.mentions?.length || m.mentionAll) return;
+  const plain = text.replace(/^`([^`\r\n]+)`$/, '$1').trim();
+  if (/^\/(?:status|sessions|last|help)$/.test(plain)) return plain;
+  const match = /^\/attach[ \t\u00a0]+(`?)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\1$/i.exec(plain);
+  if (match) return '/attach ' + match[2];
+}
 type Thread = {
   id: string; cwd: string; preview: string; status: { type: string };
   turns: { id: string; status: string; items: { type: string; text?: string }[] }[];
@@ -137,10 +150,12 @@ export class Session {
   receive(m: Message) {
     return this.enqueue(async () => {
       if (!this.config.owner || m.senderId !== this.config.owner || m.chatType !== 'p2p' ||
-          m.senderType !== 'user' || m.rawContentType !== 'text' || !m.messageId || !m.chatId ||
+          m.senderType !== 'user' || !m.messageId || !m.chatId ||
           (this.state.chat && m.chatId !== this.state.chat) || this.state.seen.includes(m.messageId)) return;
+      const text = commandText(m);
+      if (text === undefined) return;
       this.commit({ chat: m.chatId, seen: [...this.state.seen.slice(-511), m.messageId] });
-      await this.handle(m.content.trim());
+      await this.handle(text);
     });
   }
 

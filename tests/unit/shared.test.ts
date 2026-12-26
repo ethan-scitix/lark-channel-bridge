@@ -36,6 +36,23 @@ describe('shared Codex server', () => {
     expect(client.call).toHaveBeenCalledWith('thread/start', { cwd: '/repo' });
   });
 
+  it('accepts copied post commands without enabling arbitrary rich text', async () => {
+    const { session, client, send, thread, state } = fixture('');
+    const id = '00000000-1234-4321-abcd-000000000000';
+    thread.id = id;
+    await session.connect(client);
+    const post = { rawContentType: 'post' };
+    for (const text of ['/new-full', '/stop', 'run commands', '/attach ' + id + ' extra'])
+      await send(text, post);
+    await send('/attach ' + id, { ...post, resources: [{}] });
+    await send('/attach ' + id, { ...post, senderId: 'other' });
+    expect(client.call).not.toHaveBeenCalled();
+    await send('`/attach ' + id + '`', post);
+    expect(state.thread).toBe(id);
+    await send('/status', post);
+    expect(client.call).toHaveBeenLastCalledWith('thread/read', { threadId: id, includeTurns: true });
+  });
+
   it('attaches to the existing turn and never starts a replacement on steer failure', async () => {
     const { session, client, send } = fixture();
     await session.connect(client);
